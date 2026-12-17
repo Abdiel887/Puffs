@@ -1,50 +1,62 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
+
 const POSTER = '/media/hero-poster.webp';
-const VIDEO = '/media/hero-loop.mp4';
+const VIDEO = '/media/hero-mobile-compatible.mp4';
 
 interface Props {
+  videoRef: RefObject<HTMLVideoElement | null>;
   motionEnabled: boolean;
   onPlaybackUnavailable: () => void;
+  onPlaybackStarted: () => void;
 }
 
-export default function VideoHero({ motionEnabled, onPlaybackUnavailable }: Props) {
-  const video = useRef<HTMLVideoElement>(null);
-  const elapsed = useRef(0);
+export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailable, onPlaybackStarted }: Props) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    const element = video.current;
+    const timer = window.setTimeout(() => setReady(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const element = videoRef.current;
     if (!element || failed) return;
+    if (!motionEnabled) {
+      element.pause();
+      return;
+    }
     let active = true;
-    if (motionEnabled) {
-      element.muted = true;
-      element.play().catch(() => { if (active) onPlaybackUnavailable(); });
-    } else element.pause();
-    return () => { active = false; };
-  }, [motionEnabled, failed, onPlaybackUnavailable]);
-
-  useEffect(() => {
-    if (!playing || ready || !motionEnabled || failed) return;
-    const started = performance.now();
-    const timer = window.setTimeout(() => setReady(true), Math.max(0, 5000 - elapsed.current));
-    return () => {
-      window.clearTimeout(timer);
-      elapsed.current += performance.now() - started;
+    let pending = false;
+    element.muted = true;
+    element.defaultMuted = true;
+    const resume = () => {
+      if (!active || pending || document.hidden || !element.paused) return;
+      pending = true;
+      element.play().catch(() => {
+        if (active) onPlaybackUnavailable();
+      }).finally(() => { pending = false; });
     };
-  }, [playing, ready, motionEnabled, failed]);
+    resume();
+    element.addEventListener('canplay', resume);
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pageshow', resume);
+    return () => {
+      active = false;
+      element.removeEventListener('canplay', resume);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('pageshow', resume);
+    };
+  }, [videoRef, motionEnabled, failed, onPlaybackUnavailable]);
 
-  const showAction = ready || failed || !motionEnabled;
   return (
     <section id="inicio" className="hero" aria-label="Inicio">
       <h1 className="sr-only">Puffs</h1>
       <div className="hero-media">
         {failed ? <img src={POSTER} alt="Dispositivo y empaque" /> : (
-          <video ref={video} muted autoPlay={motionEnabled} loop playsInline preload="auto" poster={POSTER}
-            onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
-            onWaiting={() => setPlaying(false)} onStalled={() => setPlaying(false)}
-            onError={() => { setFailed(true); setPlaying(false); onPlaybackUnavailable(); }}
+          <video ref={videoRef} muted autoPlay={motionEnabled} loop playsInline preload="auto" poster={POSTER}
+            onPlaying={onPlaybackStarted}
+            onError={() => { setFailed(true); onPlaybackUnavailable(); }}
             aria-label="Video del dispositivo y empaque">
             <source src={VIDEO} type="video/mp4" />
           </video>
@@ -52,7 +64,7 @@ export default function VideoHero({ motionEnabled, onPlaybackUnavailable }: Prop
       </div>
       <div className="hero-shade" aria-hidden="true" />
       <div className="hero-action">
-        {showAction && <a className="hero-action-link" href="#informacion">Ver información</a>}
+        {(ready || failed || !motionEnabled) && <a className="hero-action-link" href="#catalogo">Ver catálogo</a>}
       </div>
     </section>
   );
