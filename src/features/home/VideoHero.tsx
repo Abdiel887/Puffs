@@ -1,46 +1,58 @@
 import { useEffect, useRef, useState } from 'react';
-import Icon from '../../components/ui/Icon';
 const POSTER = '/media/hero-poster.webp';
-const VIDEO = '/media/hero.mp4';
+const VIDEO = '/media/hero-loop.mp4';
 
-export default function VideoHero() {
+interface Props {
+  motionEnabled: boolean;
+  onPlaybackUnavailable: () => void;
+}
+
+export default function VideoHero({ motionEnabled, onPlaybackUnavailable }: Props) {
   const video = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
+  const elapsed = useRef(0);
+  const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [playing, setPlaying] = useState(false);
+
   useEffect(() => {
     const element = video.current;
-    if (!element) return;
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => {
-      if (preference.matches) element.pause();
-      else element.play().catch(() => setPlaying(false));
-    };
-    sync();
-    preference.addEventListener('change', sync);
-    return () => preference.removeEventListener('change', sync);
-  }, []);
-  async function toggle() {
-    const element = video.current;
-    if (!element) return;
-    if (element.paused) {
-      try { await element.play(); } catch { setPlaying(false); }
+    if (!element || failed) return;
+    let active = true;
+    if (motionEnabled) {
+      element.muted = true;
+      element.play().catch(() => { if (active) onPlaybackUnavailable(); });
     } else element.pause();
-  }
+    return () => { active = false; };
+  }, [motionEnabled, failed, onPlaybackUnavailable]);
+
+  useEffect(() => {
+    if (!playing || ready || !motionEnabled || failed) return;
+    const started = performance.now();
+    const timer = window.setTimeout(() => setReady(true), Math.max(0, 5000 - elapsed.current));
+    return () => {
+      window.clearTimeout(timer);
+      elapsed.current += performance.now() - started;
+    };
+  }, [playing, ready, motionEnabled, failed]);
+
+  const showAction = ready || failed || !motionEnabled;
   return (
     <section id="inicio" className="hero" aria-label="Inicio">
       <h1 className="sr-only">Puffs</h1>
       <div className="hero-media">
-        {failed ? <img src={POSTER} alt="Dispositivo y empaque" /> :
-          <video ref={video} muted loop playsInline preload="metadata" poster={POSTER}
-            onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-            onError={() => { setFailed(true); setPlaying(false); }} aria-label="Video del dispositivo y empaque">
+        {failed ? <img src={POSTER} alt="Dispositivo y empaque" /> : (
+          <video ref={video} muted autoPlay={motionEnabled} loop playsInline preload="auto" poster={POSTER}
+            onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
+            onWaiting={() => setPlaying(false)} onStalled={() => setPlaying(false)}
+            onError={() => { setFailed(true); setPlaying(false); onPlaybackUnavailable(); }}
+            aria-label="Video del dispositivo y empaque">
             <source src={VIDEO} type="video/mp4" />
-          </video>}
+          </video>
+        )}
       </div>
       <div className="hero-shade" aria-hidden="true" />
-      <div className="hero-controls">
-        {!failed && <button type="button" className="icon-button" onClick={toggle} aria-label={playing ? 'Pausar video' : 'Reproducir video'}><Icon name={playing ? 'pause' : 'play'} /></button>}
-        <a className="icon-button" href="#informacion" aria-label="Ver información"><Icon name="down" /></a>
+      <div className="hero-action">
+        {showAction && <a className="hero-action-link" href="#informacion">Ver información</a>}
       </div>
     </section>
   );
