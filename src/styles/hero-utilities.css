@@ -1,0 +1,53 @@
+/*! tailwindcss v4.1.10 | MIT License | https://tailwindcss.com */
+@layer properties;
+:root, :host {
+  --color-neutral-950: oklch(14.5% 0 0);
+  --color-white: #fff;
+  --spacing: 0.25rem;
+  --font-weight-semibold: 600;
+}
+.inline-flex {
+  display: inline-flex;
+}
+.min-h-12 {
+  min-height: calc(var(--spacing) * 12);
+}
+.items-center {
+  align-items: center;
+}
+.justify-center {
+  justify-content: center;
+}
+.gap-3 {
+  gap: calc(var(--spacing) * 3);
+}
+.rounded-full {
+  border-radius: calc(infinity * 1px);
+}
+.bg-white {
+  background-color: var(--color-white);
+}
+.px-7 {
+  padding-inline: calc(var(--spacing) * 7);
+}
+.py-3 {
+  padding-block: calc(var(--spacing) * 3);
+}
+.font-semibold {
+  --tw-font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-semibold);
+}
+.text-neutral-950 {
+  color: var(--color-neutral-950);
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    *, ::before, ::after, ::backdrop {
+      --tw-font-weight: initial;
+    }
+  }
+}
