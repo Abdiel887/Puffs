@@ -3,8 +3,8 @@ import '../../styles/hero-portrait.css';
 
 const PORTRAIT = '(orientation: portrait)';
 const MEDIA = {
-  mobile: { video: '/media/hero-v8-mobile.mp4', poster: '/media/hero-v8-mobile.webp' },
-  desktop: { video: '/media/hero-v8-desktop.mp4', poster: '/media/hero-v8-desktop.webp' },
+  mobile: { video: '/media/hero-v9-mobile.mp4', poster: '/media/hero-v9-mobile.webp' },
+  desktop: { video: '/media/hero-v9-desktop.mp4', poster: '/media/hero-v9-desktop.webp' },
 } as const;
 
 interface Props {
@@ -198,11 +198,6 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
       <div className="hero-action">
         <a className="hero-action-link" href="#catalogo">
           <span>Ver catálogo</span>
-          <span className="hero-action-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 5v14m-6-6 6 6 6-6" />
-            </svg>
-          </span>
         </a>
       </div>
     </section>

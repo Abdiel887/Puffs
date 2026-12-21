@@ -31,7 +31,7 @@ export default function App() {
   return (
     <>
       <a className="skip-link" href="#contenido">Saltar al contenido</a>
-      <Header motionEnabled={motionEnabled && !blocked} onToggleMotion={toggleMotion} />
+      <Header />
       <main id="contenido">
         <VideoHero videoRef={videoRef} motionEnabled={motionEnabled} onPlaybackUnavailable={markBlocked} onPlaybackStarted={markPlaying} />
         <section id="catalogo" className="catalog-section" aria-labelledby="catalog-title">
@@ -39,7 +39,7 @@ export default function App() {
           <p>No hay elementos disponibles.</p>
         </section>
       </main>
-      <Footer />
+      <Footer motionEnabled={motionEnabled && !blocked} onToggleMotion={toggleMotion} />
     </>
   );
 }
