@@ -6,7 +6,7 @@ void main(){vec2 q=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;nd
 
 export const studioFragment = `precision highp float;
 in vec2 ndc;out vec4 frag;
-uniform mat4 invVP;uniform vec3 eye;uniform vec2 p0,p1,p2,p3;uniform float beat;
+uniform mat4 invVP;uniform vec3 eye;uniform vec2 p0,p1;uniform float beat;
 float gauss(vec2 p,vec2 c,vec2 s){vec2 d=(p-c)/s;return exp(-dot(d,d)*1.8);}
 void main(){
  vec4 near=invVP*vec4(ndc,-1.,1.);vec4 far=invVP*vec4(ndc,1.,1.);vec3 dir=normalize(far.xyz/far.w-near.xyz/near.w);
@@ -20,7 +20,7 @@ void main(){
   float f=gauss(hit.xy,vec2(0.,0.),vec2(3.55,4.2));
   float shine=gauss(hit.xy,vec2(-1.05+1.2*beat,1.4),vec2(2.25,3.4));
   float broad=gauss(hit.xy,vec2(.24,3.2),vec2(4.,2.9));
-  float sh=clamp(gauss(hit.xy,p0,vec2(.63,.48))+.88*gauss(hit.xy,p1,vec2(.73,.56))+gauss(hit.xy,p2,vec2(.63,.48))+.88*gauss(hit.xy,p3,vec2(.73,.56)),0.,1.);
+  float sh=clamp(gauss(hit.xy,p0,vec2(.63,.48))+.88*gauss(hit.xy,p1,vec2(.73,.56)),0.,1.);
   vec2 grainCell=floor(hit.xy*155.);
   float grit=fract(sin(dot(grainCell,vec2(127.1,311.7)))*43758.5453)-.5;
   float v=.013+.070*f+(.075+.48*beat)*shine+.05*broad;
@@ -54,12 +54,13 @@ void main(){
  vec3 n=normalize(vNormal);vec3 wp=pos;if(mirror>.5){wp.z=-wp.z;n.z=-n.z;}
  vec3 view=normalize(eye-wp);
  vec3 key=normalize(vec3(-3.5,-3.1,5.5)-wp),fill=normalize(vec3(3.8,-2.3,3.4)-wp),rim=normalize(vec3(-.8,3.8,4.8)-wp);
- vec3 raw=mix(texture(t0,vUv).rgb,texture(t1,vUv).rgb,mixV);
+ vec3 raw=tint;
+ if(textureOn>.001){raw=texture(t0,vUv).rgb; if(mixV>.001)raw=mix(raw,texture(t1,vUv).rgb,mixV);}
  vec3 base=mix(tint,raw,textureOn);base=pow(max(base,vec3(.001)),vec3(2.2));
  float kd=max(0.,dot(n,key));float fd=max(0.,dot(n,fill));float rd=max(0.,dot(n,rim));
  float diff=.38+.93*kd+.25*fd+.55*rd;
  float sk=pow(max(0.,dot(n,normalize(key+view))),mix(132.,14.,rough));float sf=pow(max(0.,dot(n,normalize(fill+view))),mix(115.,9.,rough));float sr=pow(max(0.,dot(n,normalize(rim+view))),mix(150.,12.,rough));
- float edge=pow(1.-max(0.,dot(n,view)),3.);
+ float e=1.-max(0.,dot(n,view));float edge=e*e*e;
  float softbox=pow(max(0.,dot(n,normalize(key+view))),mix(42.,6.,rough));
  vec3 linear=base*diff+vec3(.84,.91,1.)*(gloss*(.11*sk+.07*sf+.27*sr+.08*softbox)+.053*edge*(.23+rd));
  linear+=metal*base*.22*sk;

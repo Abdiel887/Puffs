@@ -1,65 +1,63 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import Icon from '../ui/Icon';
 
-type Section = 'inicio' | 'catalogo';
+export type Panel = 'menu' | 'catalog' | null;
+interface Props {
+  panel: Panel;
+  setPanel: (value: Panel) => void;
+  motionEnabled: boolean;
+  onToggleMotion: () => void;
+}
 
-export default function Header() {
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState<Section>(() => location.hash === '#catalogo' ? 'catalogo' : 'inicio');
-  const drawer = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+export default function Header({panel,setPanel,motionEnabled,onToggleMotion}:Props) {
+  const open=panel!==null;
+  const drawer=useRef<HTMLDialogElement>(null);
+  const trigger=useRef<HTMLButtonElement>(null);
+  const returnFocus=useRef<HTMLElement|null>(null);
+
   useEffect(() => {
-    const sync = () => {
-      const catalog = document.getElementById('catalogo');
-      setActive(catalog && catalog.getBoundingClientRect().top < window.innerHeight * .55 ? 'catalogo' : 'inicio');
-    };
-    window.addEventListener('scroll', sync, {passive: true});
-    window.addEventListener('hashchange', sync);
-    sync();
-    return () => { window.removeEventListener('scroll', sync); window.removeEventListener('hashchange', sync); };
-  }, []);
-  useEffect(() => {
-    const panel = drawer.current;
-    if (!open || !panel) return;
-    if (!panel.open) panel.showModal();
-    const old = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const query = window.matchMedia('(max-width:720px)');
-    const resize = () => { if(!query.matches) setOpen(false); };
-    query.addEventListener('change',resize);
+    const dialog=drawer.current;
+    if(!dialog||!open)return;
+    returnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:trigger.current;
+    if(!dialog.open)dialog.showModal();
     return () => {
-      query.removeEventListener('change',resize);
-      document.body.style.overflow = old;
-      if(panel.open)panel.close();
+      if(dialog.open)dialog.close();
+      returnFocus.current?.focus({preventScroll:true});
     };
-  }, [open]);
+  },[open]);
 
-  const choose = (section: Section) => {
-    setActive(section);
-    setOpen(false);
-  };
-  const links = () => (
-    <>
-      <a href="#inicio" aria-current={active==='inicio'?'location':undefined} onClick={() => choose('inicio')}>Inicio</a>
-      <a href="#catalogo" aria-current={active==='catalogo'?'location':undefined} onClick={() => choose('catalogo')}>Catálogo</a>
-    </>
-  );
   return (
     <header className="header">
       <div className="header-inner">
-        <button ref={trigger} className="icon-button menu-button" type="button" aria-label="Abrir menú" aria-haspopup="dialog" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(true)}><Icon name="menu" /></button>
-        <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={() => choose('inicio')}><span className="wordmark-art" aria-hidden="true" /><span className="sr-only">puffs</span></a>
-        <nav className="desktop-nav" aria-label="Principal">{links()}</nav>
+        <button ref={trigger} className="icon-button menu-button" type="button" aria-label="Abrir menú" aria-haspopup="dialog" aria-expanded={open} aria-controls="mobile-nav" onClick={()=>setPanel('menu')}><Icon name="menu"/></button>
+        <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={()=>setPanel(null)}><span className="wordmark-art" aria-hidden="true"/><span className="sr-only">puffs</span></a>
       </div>
-      <dialog ref={drawer} id="mobile-nav" className="mobile-drawer" aria-label="Menú móvil"
-        onCancel={e => {e.preventDefault();setOpen(false);}}
-        onClose={() => {setOpen(false);trigger.current?.focus({preventScroll:true});}}
-        onClick={e => {if(e.target===e.currentTarget){const rect=e.currentTarget.getBoundingClientRect();if(e.clientX>rect.right||e.clientX<rect.left||e.clientY>rect.bottom||e.clientY<rect.top)setOpen(false);}}}>
+      <dialog ref={drawer} id="mobile-nav" className="mobile-drawer" aria-label={panel==='catalog'?'Catálogo':'Menú'}
+        onCancel={e=>{e.preventDefault();setPanel(null);}}
+        onClose={()=>{if(open)setPanel(null);}}
+        onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX>r.right||e.clientX<r.left||e.clientY>r.bottom||e.clientY<r.top)setPanel(null);}}}>
         <div className="drawer-heading">
-          <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={()=>choose('inicio')}><span className="wordmark-art" aria-hidden="true" /><span className="sr-only">puffs</span></a>
-          <button type="button" className="icon-button drawer-close" aria-label="Cerrar menú" onClick={()=>setOpen(false)}><Icon name="close" /></button>
+          <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={()=>setPanel(null)}><span className="wordmark-art" aria-hidden="true"/><span className="sr-only">puffs</span></a>
+          <button type="button" className="icon-button drawer-close" aria-label="Cerrar menú" onClick={()=>setPanel(null)}><Icon name="close"/></button>
         </div>
-        <nav className="drawer-links" aria-label="Navegación móvil">{links()}</nav>
+        {panel==='catalog' ? (
+          <div className="drawer-catalog">
+            <button className="drawer-back" type="button" onClick={()=>setPanel('menu')}>Volver al menú</button>
+            <h2>Catálogo</h2>
+            <p>No hay elementos disponibles.</p>
+          </div>
+        ) : (
+          <>
+            <nav className="drawer-links" aria-label="Navegación">
+              <a href="#inicio" aria-current="location" onClick={()=>setPanel(null)}>Inicio</a>
+              <button type="button" onClick={()=>setPanel('catalog')}>Catálogo</button>
+            </nav>
+            <div className="drawer-utility">
+              <button className="drawer-motion" type="button" onClick={onToggleMotion}>{motionEnabled?'Pausar animación':'Reproducir animación'}</button>
+              <p>El dispositivo mostrado contiene nicotina, una sustancia adictiva.</p>
+            </div>
+          </>
+        )}
       </dialog>
     </header>
   );

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import '../../styles/hero-portrait.css';
 
 const PORTRAIT = '(orientation: portrait)';
+const LITE_VIDEO = '/media/hero-v12-mobile-lite.mp4';
 const MEDIA = {
   mobile: { video: '/media/hero-v10-mobile.mp4', poster: '/media/hero-v10-mobile.webp' },
   desktop: { video: '/media/hero-v9-desktop.mp4', poster: '/media/hero-v9-desktop.webp' },
@@ -12,12 +13,14 @@ interface Props {
   motionEnabled: boolean;
   onPlaybackUnavailable: () => void;
   onPlaybackStarted: () => void;
+  onOpenCatalog: () => void;
+  obscured: boolean;
 }
 
-export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailable, onPlaybackStarted }: Props) {
+export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailable, onPlaybackStarted, onOpenCatalog, obscured }: Props) {
   const studioHost = useRef<HTMLDivElement>(null);
   const enabledRef = useRef(motionEnabled);
-  enabledRef.current = motionEnabled;
+  enabledRef.current = motionEnabled && !obscured;
   const [sceneStatus, setSceneStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
   useEffect(() => {
     const host = studioHost.current;
@@ -51,7 +54,9 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
   }, [onPlaybackStarted]);
 
   const [portrait, setPortrait] = useState(() => window.matchMedia(PORTRAIT).matches);
-  const media = portrait ? MEDIA.mobile : MEDIA.desktop;
+  const [mobileLite, setMobileLite] = useState(() => (navigator as Navigator & {connection?: {saveData?:boolean}}).connection?.saveData === true);
+  const resumeTime = useRef<number|null>(null);
+  const media = portrait ? { ...MEDIA.mobile, video:mobileLite?LITE_VIDEO:MEDIA.mobile.video } : MEDIA.desktop;
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const failed = failedSource === media.video;
 
@@ -66,7 +71,7 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
   useEffect(() => {
     const element = videoRef.current;
     if (sceneStatus !== 'fallback' || !element || failed) return;
-    if (!motionEnabled) {
+    if (!motionEnabled || obscured) {
       element.pause();
       return;
     }
@@ -86,6 +91,22 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
     let lastKick = 0;
     let lastTime = -1;
     let lastProgressAt = performance.now();
+    let prevFrames = 0, prevDropped = 0, badSamples = 0;
+    const sampleVideoQuality = () => {
+      if(!portrait||mobileLite||element.paused||element.seeking)return false;
+      const quality=element.getVideoPlaybackQuality?.();
+      const webkit=element as HTMLVideoElement & {webkitDecodedFrameCount?:number;webkitDroppedFrameCount?:number};
+      const total=quality?.totalVideoFrames??webkit.webkitDecodedFrameCount??0;
+      const dropped=quality?.droppedVideoFrames??webkit.webkitDroppedFrameCount??0;
+      const frames=total-prevFrames,lost=dropped-prevDropped;
+      if(frames<40)return false;
+      prevFrames=total;prevDropped=dropped;
+      badSamples=lost/frames>.18?badSamples+1:0;
+      if(badSamples<2)return false;
+      resumeTime.current=element.currentTime;
+      setMobileLite(true);
+      return true;
+    };
 
     const visible = () => !disposed && !document.hidden && inView;
     const cancel = () => {
@@ -174,6 +195,7 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
     const watch = window.setInterval(() => {
       if (!visible()) return;
       const now = performance.now();
+      if (sampleVideoQuality()) return;
       if (element.paused) {
         if (!pending && now - lastKick > 2200) play();
         return;
@@ -217,7 +239,7 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
       window.removeEventListener('focus', recover);
       document.removeEventListener('resume', recover);
     };
-  }, [sceneStatus, videoRef, media.video, motionEnabled, failed, onPlaybackUnavailable, onPlaybackStarted]);
+  }, [sceneStatus, videoRef, media.video, portrait, mobileLite, motionEnabled, obscured, failed, onPlaybackUnavailable, onPlaybackStarted]);
 
   return (
     <section id="inicio" className={`hero hero--responsive ${portrait ? 'hero--mobile' : 'hero--desktop'}`} aria-label="Inicio">
@@ -225,16 +247,25 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
       <div className="hero-media" data-mode={sceneStatus}>
         {sceneStatus === 'fallback' && !failed ? (
           <video key={media.video} ref={videoRef} src={media.video} muted autoPlay={motionEnabled} loop playsInline preload="auto" poster={media.poster}
-            onError={() => { setFailedSource(media.video); onPlaybackUnavailable(); }}
+            onLoadedMetadata={event=>{
+              const video=event.currentTarget;
+              if(media.video===LITE_VIDEO&&resumeTime.current!==null&&Number.isFinite(video.duration)){
+                video.currentTime=resumeTime.current%video.duration;resumeTime.current=null;
+              }
+            }}
+            onError={() => {
+              if(portrait&&!mobileLite){setMobileLite(true);return;}
+              setFailedSource(media.video);onPlaybackUnavailable();
+            }}
             aria-label="Video de los dispositivos y empaques" />
         ) : sceneStatus !== 'ready' ? <img src={media.poster} alt="Dispositivo y empaque" /> : null}
         <div ref={studioHost} className="hero-studio" hidden={sceneStatus === 'fallback'} />
       </div>
       <div className="hero-shade" aria-hidden="true" />
       <div className="hero-action">
-        <a className="hero-action-link" href="#catalogo">
+        <button className="hero-action-link" type="button" aria-haspopup="dialog" aria-controls="mobile-nav" onClick={onOpenCatalog}>
           <span>Ver catálogo</span>
-        </a>
+        </button>
       </div>
     </section>
   );
