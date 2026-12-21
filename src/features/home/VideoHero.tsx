@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import '../../styles/hero-portrait.css';
 
 const PORTRAIT = '(orientation: portrait)';
@@ -15,6 +15,41 @@ interface Props {
 }
 
 export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailable, onPlaybackStarted }: Props) {
+  const studioHost = useRef<HTMLDivElement>(null);
+  const enabledRef = useRef(motionEnabled);
+  enabledRef.current = motionEnabled;
+  const [sceneStatus, setSceneStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
+  useEffect(() => {
+    const host = studioHost.current;
+    if (!host) return;
+    const controller = new AbortController();
+    let timeout: number | undefined;
+    const fallback = (reason: unknown) => {
+      if (controller.signal.aborted) return;
+      console.warn('Puffs: visor 3D no disponible; usando video local.', reason);
+      window.clearTimeout(timeout);
+      controller.abort();
+      setSceneStatus('fallback');
+    };
+    // A slow or incompatible device always has a usable local fallback.
+    timeout = window.setTimeout(() => fallback('Tiempo de carga agotado'), 15000);
+    import('./scene/studio').then(({ mountStudio }) => {
+      if (controller.signal.aborted) return;
+      return mountStudio(host, {
+        enabled: () => enabledRef.current,
+        signal: controller.signal,
+        ready: () => {
+          if (controller.signal.aborted) return;
+          window.clearTimeout(timeout);
+          setSceneStatus('ready');
+          onPlaybackStarted();
+        },
+        fail: fallback,
+      });
+    }).catch(fallback);
+    return () => { window.clearTimeout(timeout); controller.abort(); };
+  }, [onPlaybackStarted]);
+
   const [portrait, setPortrait] = useState(() => window.matchMedia(PORTRAIT).matches);
   const media = portrait ? MEDIA.mobile : MEDIA.desktop;
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -30,7 +65,7 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
 
   useEffect(() => {
     const element = videoRef.current;
-    if (!element || failed) return;
+    if (sceneStatus !== 'fallback' || !element || failed) return;
     if (!motionEnabled) {
       element.pause();
       return;
@@ -182,17 +217,18 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
       window.removeEventListener('focus', recover);
       document.removeEventListener('resume', recover);
     };
-  }, [videoRef, media.video, motionEnabled, failed, onPlaybackUnavailable, onPlaybackStarted]);
+  }, [sceneStatus, videoRef, media.video, motionEnabled, failed, onPlaybackUnavailable, onPlaybackStarted]);
 
   return (
     <section id="inicio" className={`hero hero--responsive ${portrait ? 'hero--mobile' : 'hero--desktop'}`} aria-label="Inicio">
       <h1 className="sr-only">Puffs</h1>
-      <div className="hero-media">
-        {failed ? <img src={media.poster} alt="Dispositivo y empaque" /> : (
+      <div className="hero-media" data-mode={sceneStatus}>
+        {sceneStatus === 'fallback' && !failed ? (
           <video key={media.video} ref={videoRef} src={media.video} muted autoPlay={motionEnabled} loop playsInline preload="auto" poster={media.poster}
             onError={() => { setFailedSource(media.video); onPlaybackUnavailable(); }}
             aria-label="Video de los dispositivos y empaques" />
-        )}
+        ) : sceneStatus !== 'ready' ? <img src={media.poster} alt="Dispositivo y empaque" /> : null}
+        <div ref={studioHost} className="hero-studio" hidden={sceneStatus === 'fallback'} />
       </div>
       <div className="hero-shade" aria-hidden="true" />
       <div className="hero-action">

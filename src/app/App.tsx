@@ -17,7 +17,11 @@ export default function App() {
   const markPlaying = useCallback(() => setBlocked(false), []);
   const toggleMotion = () => {
     const element = videoRef.current;
-    if (!element) return;
+    if (!element) {
+      setMotionEnabled(value => !value);
+      setBlocked(false);
+      return;
+    }
     if (!motionEnabled || blocked || element.paused) {
       setMotionEnabled(true);
       element.muted = true;

@@ -1,91 +1,45 @@
-/* Desktop: recover hero scale using the full viewport. The header overlays
-   only the empty upper portion of the camera frame, while the action has
-   a separate row below the footage. No stretching or forced zoom. */
-.hero.hero--responsive {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: clamp(8px, 1.5vh, 18px);
-  padding: env(safe-area-inset-top, 0px) 0 max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px));
-  background: #080808;
-}
+/* The real-time studio is a single continuous camera view, on every screen.
+   Navigation and CTA overlay that view; they never reserve a separate band. */
+.hero.hero--responsive { display:block; padding:0; background:#080808; }
 .hero.hero--responsive .hero-media {
-  position: relative;
-  inset: auto;
-  display: grid;
-  place-items: center;
-  min-height: 0;
-  min-width: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  container-type: size;
+  position:absolute; inset:0; width:100%; height:100%; overflow:hidden;
 }
 .hero.hero--responsive .hero-media video,
 .hero.hero--responsive .hero-media img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  max-height: 100%;
-  object-fit: contain;
-  object-position: center;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 96%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 96%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
+  display:block; width:100%; height:100%; object-fit:cover; object-position:50% 50%;
 }
-@supports (width: 1cqh) {
-  .hero.hero--desktop .hero-media video,
-  .hero.hero--desktop .hero-media img {
-    width: min(100%, 177.7778cqh);
-    height: auto;
-    aspect-ratio: 16 / 9;
-  }
+.hero-studio { position:absolute; inset:0; overflow:hidden; }
+.hero-studio[hidden] { display:none; }
+.hero-canvas {
+  display:block; width:100%; height:100%; cursor:grab; touch-action:pan-y;
+  user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
 }
-/* Native tall-mobile render: one continuous video behind the entire hero,
-   including navigation and the button. No inset rectangle and no black bands.
-   The new camera framing reserves the visible area for the rotating scene. */
-.hero.hero--mobile {
-  display: block;
-  padding: 0;
-  background: #080808;
-}
-.hero.hero--mobile .hero-media {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: hidden;
-  container-type: normal;
-}
-.hero.hero--mobile .hero-media video,
-.hero.hero--mobile .hero-media img {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  object-fit: cover;
-  object-position: 50% 50%;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-.hero.hero--mobile .hero-action {
-  position: absolute;
-  inset: auto 0 max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px));
-  width: 100%;
-}
-/* Small upper/lower contrast falloff only; not opaque bands. */
-.hero.hero--responsive.hero--mobile .hero-shade {
-  background: linear-gradient(180deg, #0002 0%, transparent 22%, transparent 85%, #0002 100%);
-}
-@media (orientation: portrait) and (min-aspect-ratio: 3/4) {
-  .hero.hero--mobile .hero-action { bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 8px)); }
-}
+.hero-canvas.is-dragging { cursor:grabbing; }
+.hero-canvas:focus-visible { outline:2px solid #fff; outline-offset:-4px; }
 .hero.hero--responsive .hero-shade {
-  background: linear-gradient(180deg, #0002 0%, transparent 18%, transparent 88%, #0002 100%);
+  background:linear-gradient(180deg,#0002 0%,transparent 18%,transparent 88%,#0002 100%);
 }
-@media (orientation: landscape) and (max-height: 540px) {
-  .hero.hero--responsive { padding-top: max(76px, calc(env(safe-area-inset-top, 0px) + 64px)); padding-bottom: 12px; gap: 6px; }
-  .hero.hero--responsive .hero-action-link { min-height: 44px; padding-block: 8px; }
+.hero.hero--responsive .hero-action {
+  position:absolute; inset:auto 0 max(20px,calc(env(safe-area-inset-bottom,0px) + 12px)); width:100%;
+  pointer-events:none;
+}
+.hero-action-link { pointer-events:auto; }
+.hero.hero--mobile .hero-action { bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 16px)); }
+@media (orientation:portrait) and (min-aspect-ratio:3/4) {
+  .hero.hero--mobile .hero-action { bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 8px)); }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  .hero.hero--responsive .hero-action { bottom:12px; }
+  .hero.hero--responsive .hero-action-link { min-height:44px; padding-block:8px; }
+}
+/* Fallback only: preserve the approved desktop framing, with a full-bleed
+   underlay that is the same dark scene, not a separate solid CTA row. */
+.hero--desktop .hero-media:not([data-mode="ready"]) {
+  background: radial-gradient(ellipse at 48% 25%,#292929 0%,#101010 52%,#080808 82%);
+}
+.hero.hero--desktop .hero-media:not([data-mode="ready"]) video,
+.hero.hero--desktop .hero-media:not([data-mode="ready"]) img {
+  position:absolute; inset:0 0 auto; height:calc(100% - 68px);
+  object-fit:contain;
+  mask-image:linear-gradient(to bottom,#000 0%,#000 89%,transparent 100%);
 }
