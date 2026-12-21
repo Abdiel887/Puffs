@@ -1,8 +1,9 @@
 import { useEffect, useState, type RefObject } from 'react';
 import '../../styles/hero-utilities.css';
+import '../../styles/hero-portrait.css';
 
-const POSTER = '/media/hero-poster.webp';
-const VIDEO = '/media/hero-continuous.mp4';
+const POSTER = '/media/hero-3d-poster.webp';
+const VIDEO = '/media/hero-3d-vertical.mp4';
 
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -51,7 +52,7 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
   }, [videoRef, motionEnabled, failed, onPlaybackUnavailable]);
 
   return (
-    <section id="inicio" className="hero" aria-label="Inicio">
+    <section id="inicio" className="hero hero--portrait" aria-label="Inicio">
       <h1 className="sr-only">Puffs</h1>
       <div className="hero-media">
         {failed ? <img src={POSTER} alt="Dispositivo y empaque" /> : (
@@ -59,7 +60,7 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
             onPlaying={onPlaybackStarted}
             onTimeUpdate={event => { if (event.currentTarget.currentTime >= 5) setReady(true); }}
             onError={() => { setFailed(true); onPlaybackUnavailable(); }}
-            aria-label="Video del dispositivo y empaque" />
+            aria-label="Video de los dispositivos y empaques" />
         )}
       </div>
       <div className="hero-shade" aria-hidden="true" />

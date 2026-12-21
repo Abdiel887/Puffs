@@ -1,0 +1,35 @@
+/* 9:16 source: preserve the complete frame, including the packaging. */
+.hero.hero--portrait {
+  background: radial-gradient(ellipse at 50% 46%, #1a1b1e 0%, #101113 43%, #08090a 75%, #060607 100%);
+}
+
+/* The stage fills the viewport; the actual video retains its 9:16 ratio. */
+.hero.hero--portrait .hero-media {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.hero.hero--portrait .hero-media video,
+.hero.hero--portrait .hero-media img {
+  display: block;
+  width: min(100%, 56.25vh);
+  width: min(100%, 56.25dvh);
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  object-position: center;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent),
+                      linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent),
+              linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  mask-composite: intersect;
+}
+
+/* A fallback with no masks is still fully framed on older browsers. */
+.hero.hero--portrait .hero-shade {
+  background: linear-gradient(180deg, #0004 0%, transparent 20%, transparent 80%, #0005 100%);
+}
