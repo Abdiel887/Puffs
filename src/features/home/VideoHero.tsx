@@ -3,8 +3,8 @@ import '../../styles/hero-portrait.css';
 
 const PORTRAIT = '(orientation: portrait)';
 const MEDIA = {
-  mobile: { video: '/media/hero-v7-mobile.mp4', poster: '/media/hero-v7-mobile.webp' },
-  desktop: { video: '/media/hero-v7-desktop.mp4', poster: '/media/hero-v7-desktop.webp' },
+  mobile: { video: '/media/hero-v8-mobile.mp4', poster: '/media/hero-v8-mobile.webp' },
+  desktop: { video: '/media/hero-v8-desktop.mp4', poster: '/media/hero-v8-desktop.webp' },
 } as const;
 
 interface Props {

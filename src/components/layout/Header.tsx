@@ -15,7 +15,7 @@ export default function Header({ motionEnabled, onToggleMotion }: Props) {
     <header className="header">
       <div className="header-inner">
         <button className="icon-button menu-button" type="button" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(value => !value)}><Icon name={open ? 'close' : 'menu'} /></button>
-        <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={() => setOpen(false)}>puffs<span>.</span></a>
+        <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={() => setOpen(false)}>puffs</a>
         <nav className="desktop-nav" aria-label="Principal"><a href="#inicio">Inicio</a><a href="#catalogo">Catálogo</a><button className="motion-toggle" type="button" onClick={onToggleMotion}>{motionEnabled ? "Pausar video" : "Reproducir video"}</button></nav>
       </div>
       <nav id="mobile-nav" hidden={!open} className="mobile-nav" aria-label="Menú móvil">
