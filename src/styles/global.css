@@ -50,24 +50,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid #b4d7ff; outline-offs
   .hero-media { inset: 0; }
 
 }
-/* Mobile portrait: keep the full-height hero while reducing the video crop. */
-@media (max-width:720px) and (orientation: portrait) {
-  .hero {
-    --mobile-video-height: min(72%, 112vw);
-    background: radial-gradient(ellipse at 50% 43%, #393b3e 0%, #242629 43%, #111214 82%, #101010 100%);
-  }
-  .hero-media { display: grid; place-items: center; }
-  .hero-media video,.hero-media img {
-    width: 100%;
-    height: var(--mobile-video-height);
-    min-height: 0;
-    object-fit: cover;
-    object-position: center;
-    /* Feather the horizontal edges into the dark surrounding background. */
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-  }
-}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *,*::before,*::after { transition: none !important; } }
 
 /* Full-viewport hero, with a delayed action and controls in navigation. */
