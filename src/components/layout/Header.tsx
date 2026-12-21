@@ -13,7 +13,7 @@ export default function Header() {
     <header className="header">
       <div className="header-inner">
         <button className="icon-button menu-button" type="button" aria-label={open ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(value => !value)}><Icon name={open ? 'close' : 'menu'} /></button>
-        <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={() => setOpen(false)}>puffs</a>
+        <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={() => setOpen(false)}><span className="wordmark-art" aria-hidden="true" /><span className="sr-only">puffs</span></a>
         <nav className="desktop-nav" aria-label="Principal"><a href="#inicio">Inicio</a><a href="#catalogo">Catálogo</a></nav>
       </div>
       <nav id="mobile-nav" hidden={!open} className="mobile-nav" aria-label="Menú móvil">
