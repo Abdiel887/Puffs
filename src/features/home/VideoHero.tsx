@@ -1,11 +1,10 @@
 import { useEffect, useState, type RefObject } from 'react';
-import '../../styles/hero-utilities.css';
 import '../../styles/hero-portrait.css';
 
 const PORTRAIT = '(orientation: portrait)';
 const MEDIA = {
-  mobile: { video: '/media/hero-v6-mobile.mp4', poster: '/media/hero-v6-mobile.webp' },
-  desktop: { video: '/media/hero-v6-desktop.mp4', poster: '/media/hero-v6-desktop.webp' },
+  mobile: { video: '/media/hero-v7-mobile.mp4', poster: '/media/hero-v7-mobile.webp' },
+  desktop: { video: '/media/hero-v7-desktop.mp4', poster: '/media/hero-v7-desktop.webp' },
 } as const;
 
 interface Props {
@@ -18,7 +17,6 @@ interface Props {
 export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailable, onPlaybackStarted }: Props) {
   const [portrait, setPortrait] = useState(() => window.matchMedia(PORTRAIT).matches);
   const media = portrait ? MEDIA.mobile : MEDIA.desktop;
-  const [ready, setReady] = useState(false);
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const failed = failedSource === media.video;
 
@@ -28,11 +26,6 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
     sync();
     query.addEventListener('change', sync);
     return () => query.removeEventListener('change', sync);
-  }, []);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setReady(true), 8000);
-    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -93,7 +86,6 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
         if (error instanceof DOMException && error.name === 'NotAllowedError') autoplayDenied = true;
         if (!(error instanceof DOMException && error.name === 'AbortError')) {
           onPlaybackUnavailable();
-          setReady(true);
         }
       });
     };
@@ -198,19 +190,20 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
       <div className="hero-media">
         {failed ? <img src={media.poster} alt="Dispositivo y empaque" /> : (
           <video key={media.video} ref={videoRef} src={media.video} muted autoPlay={motionEnabled} loop playsInline preload="auto" poster={media.poster}
-            onTimeUpdate={event => { if (event.currentTarget.currentTime >= 5) setReady(true); }}
-            onError={() => { setFailedSource(media.video); onPlaybackUnavailable(); setReady(true); }}
+            onError={() => { setFailedSource(media.video); onPlaybackUnavailable(); }}
             aria-label="Video de los dispositivos y empaques" />
         )}
       </div>
       <div className="hero-shade" aria-hidden="true" />
       <div className="hero-action">
-        {(ready || failed || !motionEnabled) && (
-          <a className="hero-action-link inline-flex items-center justify-center gap-3 rounded-full bg-white text-neutral-950 font-semibold px-7 py-3 min-h-12" href="#catalogo">
-            <span>Ver catálogo</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
-          </a>
-        )}
+        <a className="hero-action-link" href="#catalogo">
+          <span>Ver catálogo</span>
+          <span className="hero-action-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 5v14m-6-6 6 6 6-6" />
+            </svg>
+          </span>
+        </a>
       </div>
     </section>
   );
