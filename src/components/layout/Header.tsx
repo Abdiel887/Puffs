@@ -31,6 +31,9 @@ export default function Header({panel,setPanel,motionEnabled,onToggleMotion}:Pro
       <div className="header-inner">
         <button ref={trigger} className="icon-button menu-button" type="button" aria-label="Abrir menú" aria-haspopup="dialog" aria-expanded={open} aria-controls="mobile-nav" onClick={()=>setPanel('menu')}><Icon name="menu"/></button>
         <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={()=>setPanel(null)}><span className="wordmark-art" aria-hidden="true"/><span className="sr-only">puffs</span></a>
+        <nav className="desktop-nav" aria-label="Navegación principal">
+          <button type="button" aria-haspopup="dialog" aria-controls="mobile-nav" onClick={()=>setPanel('catalog')}>Catálogo</button>
+        </nav>
       </div>
       <dialog ref={drawer} id="mobile-nav" className="mobile-drawer" aria-label={panel==='catalog'?'Catálogo':'Menú'}
         onCancel={e=>{e.preventDefault();setPanel(null);}}
@@ -45,15 +48,19 @@ export default function Header({panel,setPanel,motionEnabled,onToggleMotion}:Pro
             <button className="drawer-back" type="button" onClick={()=>setPanel('menu')}>Volver al menú</button>
             <h2>Catálogo</h2>
             <p>No hay elementos disponibles.</p>
+            <div className="catalog-desktop-utility">
+              <button className="drawer-motion" type="button" onClick={onToggleMotion}>{motionEnabled?'Pausar animación':'Reproducir animación'}</button>
+              <p>El dispositivo mostrado contiene nicotina, una sustancia adictiva.</p>
+            </div>
           </div>
         ) : (
           <>
             <nav className="drawer-links" aria-label="Navegación">
               <a href="#inicio" aria-current="location" onClick={()=>setPanel(null)}>Inicio</a>
               <button type="button" onClick={()=>setPanel('catalog')}>Catálogo</button>
+              <button type="button" onClick={onToggleMotion}>{motionEnabled?'Pausar animación':'Reproducir animación'}</button>
             </nav>
             <div className="drawer-utility">
-              <button className="drawer-motion" type="button" onClick={onToggleMotion}>{motionEnabled?'Pausar animación':'Reproducir animación'}</button>
               <p>El dispositivo mostrado contiene nicotina, una sustancia adictiva.</p>
             </div>
           </>

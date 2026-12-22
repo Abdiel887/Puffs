@@ -41,12 +41,14 @@ export class RenderBudget {
   readonly mobile:boolean;
   constructor(mobile:boolean, dpr:number) {
     this.mobile=mobile;
-    this.max=Math.min(dpr,mobile?1.65:2);
-    this.min=Math.min(this.max,mobile?.75:.65);
-    this.level=Math.min(this.max,mobile?1.25:1.5);
+    // Phones preserve the proven V12 budget. On desktop, aim for native
+    // display resolution (including QHD/4K) and supersample on fast GPUs.
+    this.max=mobile?Math.min(dpr,1.65):Math.min(2.5,Math.max(1.5,dpr*1.25));
+    this.min=Math.min(this.max,mobile?.75:.75);
+    this.level=Math.min(this.max,mobile?1.25:Math.max(1.25,dpr));
   }
   ratio(width:number,height:number) {
-    const pixels=this.mobile?900000:2500000;
+    const pixels=this.mobile?900000:10500000;
     return Math.min(this.level,Math.sqrt(pixels/Math.max(1,width*height)));
   }
   sample(ms:number,now:number) {
@@ -59,7 +61,7 @@ export class RenderBudget {
     if(now-this.lastChange<1400)return false;
     const before=this.level;
     if(this.slow>350&&this.level>this.min+.01){
-      this.level=Math.max(this.min,this.level*.82);
+      this.level=Math.max(this.min,this.level*(this.mobile?.82:.90));
     }else if(this.fast>3500&&this.level<this.max-.01){
       this.level=Math.min(this.max,this.level*1.12);
     }

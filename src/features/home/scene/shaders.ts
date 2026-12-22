@@ -6,12 +6,12 @@ void main(){vec2 q=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.;nd
 
 export const studioFragment = `precision highp float;
 in vec2 ndc;out vec4 frag;
-uniform mat4 invVP;uniform vec3 eye;uniform vec2 p0,p1;uniform float beat;
+uniform mat4 invVP;uniform vec3 eye;uniform vec2 p0,p1;uniform float beat,frameScale;
 float gauss(vec2 p,vec2 c,vec2 s){vec2 d=(p-c)/s;return exp(-dot(d,d)*1.8);}
 void main(){
  vec4 near=invVP*vec4(ndc,-1.,1.);vec4 far=invVP*vec4(ndc,1.,1.);vec3 dir=normalize(far.xyz/far.w-near.xyz/near.w);
  float t=-eye.z/dir.z;vec3 hit=eye+t*dir;
- vec2 q=ndc;
+ vec2 q=vec2(ndc.x,(ndc.y-1.)*frameScale+1.);
  float spot=exp(-dot((q-vec2(-.18,.28))*vec2(1.06,.69),(q-vec2(-.18,.28))*vec2(1.06,.69))*2.8);
  float wall=.012+.165*spot + .035*beat*spot;
  vec3 col=vec3(wall*.97,wall*.985,wall*1.02);
@@ -29,7 +29,7 @@ void main(){
   vec3 floorcol=vec3(v*.99,v,v*1.02);
   col=mix(floorcol,col,horizon*.985);
  }
- float vignette=1.-.27*pow(min(1.,length(ndc*vec2(.78,.64))),1.8);
+ float vignette=1.-.27*pow(min(1.,length(q*vec2(.78,.64))),1.8);
  frag=vec4(col*vignette,1.);
 }`;
 
@@ -49,13 +49,13 @@ void main(){
 
 export const productFragment = `precision highp float;
 in vec3 pos,vNormal,localP;in vec2 vUv;out vec4 frag;
-uniform sampler2D t0,t1;uniform vec3 eye,tint;uniform float mixV,textureOn,rough,mirror,beat,metal,gloss;
+uniform sampler2D t0,t1;uniform vec3 eye,tint;uniform float mixV,textureOn,rough,mirror,beat,metal,gloss,mipBias;
 void main(){
  vec3 n=normalize(vNormal);vec3 wp=pos;if(mirror>.5){wp.z=-wp.z;n.z=-n.z;}
  vec3 view=normalize(eye-wp);
  vec3 key=normalize(vec3(-3.5,-3.1,5.5)-wp),fill=normalize(vec3(3.8,-2.3,3.4)-wp),rim=normalize(vec3(-.8,3.8,4.8)-wp);
  vec3 raw=tint;
- if(textureOn>.001){raw=texture(t0,vUv).rgb; if(mixV>.001)raw=mix(raw,texture(t1,vUv).rgb,mixV);}
+ if(textureOn>.001){raw=texture(t0,vUv,mipBias).rgb; if(mixV>.001)raw=mix(raw,texture(t1,vUv,mipBias).rgb,mixV);}
  vec3 base=mix(tint,raw,textureOn);base=pow(max(base,vec3(.001)),vec3(2.2));
  float kd=max(0.,dot(n,key));float fd=max(0.,dot(n,fill));float rd=max(0.,dot(n,rim));
  float diff=.38+.93*kd+.25*fd+.55*rd;

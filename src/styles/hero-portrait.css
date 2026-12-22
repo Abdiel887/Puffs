@@ -4,12 +4,15 @@
 .hero.hero--responsive .hero-media {
   position:absolute; inset:0; width:100%; height:100%; overflow:hidden;
 }
+.hero-preview { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
 .hero.hero--responsive .hero-media video,
 .hero.hero--responsive .hero-media img {
   display:block; width:100%; height:100%; object-fit:cover; object-position:50% 50%;
 }
-.hero-studio { position:absolute; inset:0; overflow:hidden; }
+.hero-studio { position:absolute; inset:0; overflow:hidden; opacity:0; pointer-events:none; }
 .hero-studio[hidden] { display:none; }
+.hero-media[data-mode="ready"] .hero-studio { opacity:1; pointer-events:auto; transition:opacity .24s ease; }
+.hero-media[data-mode="ready"] .hero-preview { visibility:hidden; transition:visibility 0s linear .24s; }
 .hero-canvas {
   display:block; width:100%; height:100%; cursor:grab; touch-action:none;
   user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
@@ -20,26 +23,43 @@
   background:linear-gradient(180deg,#0002 0%,transparent 18%,transparent 88%,#0002 100%);
 }
 .hero.hero--responsive .hero-action {
-  position:absolute; inset:auto 0 max(20px,calc(env(safe-area-inset-bottom,0px) + 12px)); width:100%;
+  position:absolute; inset:auto 0 calc(max(0px,100% - var(--puffs-height,100dvh)) + max(20px,env(safe-area-inset-bottom,0px) + 12px)); width:100%;
   pointer-events:none;
 }
 .hero-action-link { pointer-events:auto; }
-.hero.hero--mobile .hero-action { bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 10px)); }
+.hero.hero--mobile .hero-action { bottom:calc(max(0px,100% - var(--puffs-height,100dvh)) + max(18px,env(safe-area-inset-bottom,0px) + 10px)); }
 @media (orientation:portrait) and (min-aspect-ratio:3/4) {
-  .hero.hero--mobile .hero-action { bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 8px)); }
+  .hero.hero--mobile .hero-action { bottom:calc(max(0px,100% - var(--puffs-height,100dvh)) + max(12px,env(safe-area-inset-bottom,0px) + 8px)); }
 }
 @media (orientation:landscape) and (max-height:540px) {
-  .hero.hero--responsive .hero-action { bottom:12px; }
-  .hero.hero--responsive .hero-action-link { min-height:44px; padding-block:8px; }
+  .hero.hero--responsive .hero-action { bottom:calc(max(0px,100% - var(--puffs-height,100dvh)) + 12px); }
+  .hero.hero--responsive .hero-action-link { min-height:44px; }
 }
-/* Fallback only: preserve the approved desktop framing, with a full-bleed
-   underlay that is the same dark scene, not a separate solid CTA row. */
-.hero--desktop .hero-media:not([data-mode="ready"]) {
-  background: radial-gradient(ellipse at 48% 25%,#292929 0%,#101010 52%,#080808 82%);
+/* A seamless studio underlay for both the loading poster and the fallback
+   video. Size the actual image rectangle first, then feather its edges,
+   instead of masking a full-width object-fit:contain element (which left
+   visible hard borders where the contained image started). */
+.hero--desktop .hero-preview {
+  --media-height:max(1px,calc(var(--puffs-height,100dvh) - 68px));
+  display:flex; justify-content:center; align-items:center;
+  padding-bottom:68px;
+  background:radial-gradient(ellipse 62% 55% at 48% 29%,#242424 0%,#131313 48%,#090909 82%);
 }
-.hero.hero--desktop .hero-media:not([data-mode="ready"]) video,
-.hero.hero--desktop .hero-media:not([data-mode="ready"]) img {
-  position:absolute; inset:0 0 auto; height:calc(100% - 68px);
-  object-fit:contain;
-  mask-image:linear-gradient(to bottom,#000 0%,#000 89%,transparent 100%);
+.hero.hero--desktop .hero-preview video,
+.hero.hero--desktop .hero-preview img {
+  width:min(100%,calc(var(--media-height) * 1.77777778));
+  height:auto; max-height:var(--media-height);
+  aspect-ratio:16/9; object-fit:contain; flex:none;
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 10%,#000 90%,transparent),linear-gradient(to bottom,transparent,#000 5%,#000 86%,transparent);
+  mask-image:linear-gradient(to right,transparent,#000 10%,#000 90%,transparent),linear-gradient(to bottom,transparent,#000 5%,#000 86%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-composite:intersect;
+}
+/* The large viewport may extend below Safari’s floating bar. Paint the
+   live stage there and keep the controls inside the visual viewport. */
+html[data-edge-bleed="true"] .hero--desktop .hero-preview {
+  align-items:flex-start; padding-bottom:0;
+}
+@media(prefers-reduced-motion:reduce) {
+  .hero-media[data-mode="ready"] .hero-studio { transition:none; }
 }

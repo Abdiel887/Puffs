@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { studioVertex, studioFragment, productVertex, productFragment } from './shaders';
 import { Rotation } from './rotation';
 import { DragMotion, RenderBudget } from './drag';
+import { configureCamera } from './framing';
 
 type Kind = 'box' | 'body' | 'mouth';
 type TextureKey = 'box' | 'back' | 'side0' | 'side1' | 'body' | 'body-side' | 'mouth';
@@ -20,11 +21,12 @@ const keys: Record<Kind, (TextureKey | null)[]> = {
 };
 const path = '/media/hero-3d/';
 
-function cuboidGeometry() {
+function cuboidGeometry(mobile:boolean) {
   const vertices:number[]=[],normals:number[]=[],uvs:number[]=[],indices:number[]=[];
   // Indexed tessellation: 1,014 unique vertices instead of V11's 11,664
   // per mesh. Keep dense samples at the curved corners.
-  const grid=[-1,-.98,-.94,-.88,-.79,-.65,0,.65,.79,.88,.94,.98,1];
+  const grid=mobile?[-1,-.98,-.94,-.88,-.79,-.65,0,.65,.79,.88,.94,.98,1]:
+    [-1,-.995,-.985,-.97,-.95,-.925,-.90,-.86,-.81,-.75,-.67,-.55,0,.55,.67,.75,.81,.86,.90,.925,.95,.97,.985,.995,1];
   const faces=[[1,-1,0,2],[1,1,0,2],[0,-1,1,2],[0,1,1,2],[2,-1,0,1],[2,1,0,1]];
   const g=new THREE.BufferGeometry(), n=grid.length;
   faces.forEach(([axis,sign,uax,vax],face)=>{
@@ -91,13 +93,17 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
     const lost=(e:Event)=>{e.preventDefault();fail(new Error('Contexto WebGL perdido'));};
     canvas.addEventListener('webglcontextlost',lost);
     disposers.push(()=>canvas.removeEventListener('webglcontextlost',lost));
-    const maxAniso=Math.min(mobile?2:8,r.capabilities.getMaxAnisotropy());
+    const maxAniso=Math.min(mobile?2:16,r.capabilities.getMaxAnisotropy());
+    const gl=r.getContext();
+    const maxBufferSize=Math.min(r.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number);
     const fetchTexture=async (file:string)=>{
       const tex=await loader.loadAsync(path+file+'.png');
       if(dead){tex.dispose();throw new Error('Carga cancelada');}
       tex.colorSpace=THREE.NoColorSpace;
       tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
       tex.anisotropy=maxAniso;
+      tex.minFilter=THREE.LinearMipmapLinearFilter;
+      tex.magFilter=THREE.LinearFilter;
       ownedTextures.add(tex);
       return tex;
     };
@@ -118,12 +124,12 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
     // adaptive full canvas resolution. This reduces fragment/GPU bandwidth.
     studioTarget=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true,stencilBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
     studioTarget.texture.generateMipmaps=false;
-    geom=cuboidGeometry();
+    geom=cuboidGeometry(mobile);
     bgGeom=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));
     const bgUniforms={
       invVP:{value:new THREE.Matrix4()},eye:{value:eye},
       p0:{value:new THREE.Vector2()},p1:{value:new THREE.Vector2()},
-      p2:{value:new THREE.Vector2(100,100)},p3:{value:new THREE.Vector2(100,100)},beat:{value:0}
+      p2:{value:new THREE.Vector2(100,100)},p3:{value:new THREE.Vector2(100,100)},beat:{value:0},frameScale:{value:1}
     };
     const bgMaterial=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:studioVertex,fragmentShader:studioFragment,uniforms:bgUniforms,depthTest:false,depthWrite:false});
     materials.push(bgMaterial);
@@ -146,6 +152,7 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
               dims:{value:new THREE.Vector3()},radius:{value:0},mirror:{value:mirror?1:0},
               t0:{value:fallback},t1:{value:fallback},eye:{value:eye},tint:{value:new THREE.Vector3()},
               mixV:{value:0},textureOn:{value:0},rough:{value:.4},beat:{value:0},metal:{value:.06},gloss:{value:.4},
+              mipBias:{value:mobile?0:-.32},
             },
           });
           materials.push(material);return material;
@@ -162,23 +169,11 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
     function resize(){
       width=Math.max(1,host.clientWidth);height=Math.max(1,host.clientHeight);
       portrait=window.matchMedia('(orientation: portrait)').matches;
-      const aspect=width/height;
-      // Full-bleed camera, not CSS scaling. Preserve the old product scale:
-      // mobile matches native V10 portrait cover; desktop reserves the same
-      // visual clearance as V10 while the studio itself fills the viewport.
-      const scale=portrait ? Math.max(1,aspect/(1080/2340)) :
-        Math.min(Math.max(.55,(height-(height<=540?100:86))/height),aspect/(16/9));
-      const base=portrait?47:20;
-      camera.aspect=aspect;
-      camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(base/2))/scale));
-      camera.position.set(0,portrait?-8.5:-11,portrait?2.4:2.62);
-      camera.lookAt(0,0,portrait?1.22:1.25);
-      camera.updateProjectionMatrix();
-      if(!portrait){
-        // Shift the composition slightly up into the space above the CTA.
-        camera.projectionMatrix.elements[9]=-.065;
-        camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-      }
+      const visibleHeight=Math.min(height,Math.max(1,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--puffs-height'))||height));
+      // Compute the same apparent product size as V12 in the visible
+      // viewport, extending the projection into any additional iOS area.
+      configureCamera(camera,width,height,visibleHeight,portrait);
+      bgUniforms.frameScale.value=height/visibleHeight;
       camera.updateMatrixWorld(true);
       bgUniforms.invVP.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).invert();
       bx=portrait?.69:.89;dx=portrait?-.77:-.96;
@@ -186,12 +181,12 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
       geometryDirty=true;dirty=true;
     }
     function setResolution(){
-      const dpr=budget.ratio(width,height);
+      const dpr=Math.min(budget.ratio(width,height),maxBufferSize/Math.max(width,height));
       const w=Math.max(1,Math.floor(width*dpr)),h=Math.max(1,Math.floor(height*dpr));
       if(w===bufferWidth&&h===bufferHeight&&dpr===ratio)return;
       ratio=dpr;bufferWidth=w;bufferHeight=h;
       r.setPixelRatio(dpr);r.setSize(width,height,false);
-      const floorScale=mobile?.55:.75;
+      const floorScale=mobile?.55:Math.min(.75,Math.sqrt(2500000/(w*h)));
       studioTarget!.setSize(Math.max(1,Math.floor(w*floorScale)),Math.max(1,Math.floor(h*floorScale)));
       canvas.dataset.renderScale=dpr.toFixed(2);
       canvas.dataset.renderPixels=String(w*h);
@@ -203,7 +198,8 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
     const ro=new ResizeObserver(scheduleResize);ro.observe(host);
     disposers.push(()=>ro.disconnect());
     window.addEventListener('resize',scheduleResize);
-    disposers.push(()=>window.removeEventListener('resize',scheduleResize));
+    window.visualViewport?.addEventListener('resize',scheduleResize);
+    disposers.push(()=>{window.removeEventListener('resize',scheduleResize);window.visualViewport?.removeEventListener('resize',scheduleResize);});
     function updatePiece(piece:Piece, a:number,b:number,t:number){
       const {mesh,kind}=piece;
       const param=(values:number[])=>THREE.MathUtils.lerp(values[a],values[b],t);

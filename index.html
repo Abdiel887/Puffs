@@ -3,7 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#080808" />
+  <meta name="theme-color" content="#080808" media="(pointer: fine)" />
+  <script>
+    // iOS draws browser chrome itself; give WebKit a real document-backed
+    // backdrop rather than a fixed viewport-clipped root.
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      document.documentElement.dataset.edgeBleed = 'true';
+    }
+  </script>
+  <style>html,body{margin:0;background:#080808;color-scheme:dark}</style>
   <meta name="robots" content="noindex,nofollow" />
   <meta name="description" content="Puffs" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

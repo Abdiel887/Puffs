@@ -245,6 +245,7 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
     <section id="inicio" className={`hero hero--responsive ${portrait ? 'hero--mobile' : 'hero--desktop'}`} aria-label="Inicio">
       <h1 className="sr-only">Puffs</h1>
       <div className="hero-media" data-mode={sceneStatus}>
+        <div className="hero-preview" aria-hidden={sceneStatus==='ready'}>
         {sceneStatus === 'fallback' && !failed ? (
           <video key={media.video} ref={videoRef} src={media.video} muted autoPlay={motionEnabled} loop playsInline preload="auto" poster={media.poster}
             onLoadedMetadata={event=>{
@@ -258,7 +259,8 @@ export default function VideoHero({ videoRef, motionEnabled, onPlaybackUnavailab
               setFailedSource(media.video);onPlaybackUnavailable();
             }}
             aria-label="Video de los dispositivos y empaques" />
-        ) : sceneStatus !== 'ready' ? <img src={media.poster} alt="Dispositivo y empaque" /> : null}
+        ) : <img src={media.poster} alt="Dispositivo y empaque" draggable={false} />}
+        </div>
         <div ref={studioHost} className="hero-studio" hidden={sceneStatus === 'fallback'} />
       </div>
       <div className="hero-shade" aria-hidden="true" />
