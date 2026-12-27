@@ -25,24 +25,24 @@ button:focus-visible, a:focus-visible { outline: 2px solid #f5f5f3; outline-offs
 .wordmark-art {
   display: block;
   width: 100%;
-  aspect-ratio: 1150 / 568;
+  aspect-ratio: 965 / 539;
   background-color: #fff;
-  -webkit-mask-image: url('/media/puffs-wordmark-v10.png');
-  mask-image: url('/media/puffs-wordmark-v10.png');
+  -webkit-mask-image: url('/media/puffs-wordmark-v14.png');
+  mask-image: url('/media/puffs-wordmark-v14.png');
   mask-mode: luminance;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-size: 154.26% auto;
-  mask-size: 154.26% auto;
-  -webkit-mask-position: 50% 39%;
-  mask-position: 50% 39%;
+  -webkit-mask-size: 183.83% auto;
+  mask-size: 183.83% auto;
+  -webkit-mask-position: 51.42% 46.84%;
+  mask-position: 51.42% 46.84%;
 }
 /* Legacy browsers: preserve the same approved crop with a screened bitmap. */
 @supports not (mask-mode: luminance) {
   .wordmark-art {
     -webkit-mask-image: none;
     mask-image: none;
-    background: url('/media/puffs-wordmark-v10.png') 50% 39% / 154.26% auto no-repeat;
+    background: url('/media/puffs-wordmark-v14.png') 51.42% 46.84% / 183.83% auto no-repeat;
     mix-blend-mode: screen;
   }
 }
@@ -83,29 +83,21 @@ button:focus-visible, a:focus-visible { outline: 2px solid #f5f5f3; outline-offs
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *,*::before,*::after { transition: none !important; } }
 
-/* Approved white button silhouette. The vector mask draws only the shape;
-   the label is real, accessible HTML, and needs no extra image download. */
+/* Approved translucent horizontal device silhouette. The label stays real HTML. */
 .hero-action { position:relative; z-index:2; display:flex; justify-content:center; align-items:center; padding:0 16px; }
 .hero-action-link {
-  --button-color:#faf8f5;
   display:inline-flex; align-items:center; justify-content:center;
   position:relative; isolation:isolate; width:clamp(210px,15vw,248px);
   aspect-ratio:214/45; min-height:44px; max-width:100%;
   padding:0 27px 0 12px;
-  border:0; border-radius:999px; background:transparent;
-  color:#151515; font-size:clamp(16px,1.02vw,18px); font-weight:700;
+  border:0; border-radius:9px; background:transparent;
+  color:#fff; font-size:clamp(16px,1.02vw,18px); font-weight:700;
   line-height:1.2; white-space:nowrap; -webkit-tap-highlight-color:transparent;
   transition:transform .18s ease;
 }
-.hero-action-link::before {
-  content:""; position:absolute; inset:0; z-index:-1; background:var(--button-color);
-  border-radius:999px;
-  --shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 214 45'%3E%3Cpath fill-rule='evenodd' fill='white' d='M22.5 0H166.5C181.5 0 189 6 196 15C201.5 22 205 23.3 211.6 23.3Q214 23.3 214 25.7V29Q214 31.2 211.5 31.2C200 31.2 195.5 36.4 186.5 41.1Q178.2 45 166.5 45H22.5A22.5 22.5 0 0 1 22.5 0ZM180.5 7.1C188.9 10.2 190.1 21.1 202.6 27.2C189.4 27.1 187 18.1 184.8 13Q183.1 9.3 180.5 7.1Z'/%3E%3C/svg%3E");
-  -webkit-mask:var(--shape) center/100% 100% no-repeat;
-  mask:var(--shape) center/100% 100% no-repeat;
-  transition:background-color .18s ease;
-}
-@media(hover:hover) { .hero-action-link:hover { --button-color:#e5e4df; transform:translateY(-1px); } }
+.hero-action-shape {position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;fill:rgba(0,0,0,.18);stroke:#f8f8f7;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.hero-action-joint {fill:none;}
+@media(hover:hover) { .hero-action-link:hover .hero-action-shape {fill:rgba(255,255,255,.06);} }
 .hero-action-link:active { transform:translateY(1px); }
 .hero-action-link:focus-visible { outline:2px solid #f0f0ed; outline-offset:4px; }
 @media(prefers-reduced-motion:reduce) { .hero-action-link { transition:none; transform:none!important; } }
@@ -187,7 +179,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #f5f5f3; outline-offs
    stays anchored above the current visual viewport edge. No second section. */
 @supports(height:100lvh) {
   html[data-edge-bleed="true"] {
-    height:auto; min-height:100%; overflow-x:hidden; overflow-y:auto;
+    height:auto; min-height:100%; overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:auto;
     background:#101010 radial-gradient(ellipse 75% 42% at 50% 84%,#212121 0%,#101010 56%,#080808 100%) no-repeat;
   }
   html[data-edge-bleed="true"] body { height:auto; min-height:100%; overflow:visible; background:transparent; }
@@ -196,3 +188,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #f5f5f3; outline-offs
     min-height:100lvh;
   }
 }
+
+/* Plain approved lettering in the drawer, keeping the smoked logo in the home. */
+.drawer-heading .wordmark-art {aspect-ratio:1128/435;mask-image:url('/media/puffs-wordmark-plain-v14.png');-webkit-mask-image:url('/media/puffs-wordmark-plain-v14.png');mask-size:157.27% auto;-webkit-mask-size:157.27% auto;mask-position:50.31% 54.65%;-webkit-mask-position:50.31% 54.65%;}
+@supports not (mask-mode:luminance) {.drawer-heading .wordmark-art {mask-image:none;-webkit-mask-image:none;background:url('/media/puffs-wordmark-plain-v14.png') 50.31% 54.65%/157.27% auto no-repeat;}}

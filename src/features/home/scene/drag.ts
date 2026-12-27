@@ -14,14 +14,14 @@ export class DragMotion {
   step(dt:number,now:number) {
     const previous=this.position;
     if(this.settling){
-      // Finish exactly at the finger's final position, gently, within 90 ms.
-      const t=Math.max(0,Math.min(1,(now-this.settleStart)/90));
+      // Finish exactly at the finger's final position, gently, within 64 ms.
+      const t=Math.max(0,Math.min(1,(now-this.settleStart)/64));
       const k=1-(1-t)*(1-t)*(1-t);
       this.position=this.settleFrom+(this.target-this.settleFrom)*k;
       if(t===1||Math.abs(this.target-this.position)<.00015){this.position=this.target;this.settling=false;}
     } else {
       const diff=this.target-this.position;
-      this.position+=Math.abs(diff)<.00015?diff:diff*(1-Math.exp(-Math.max(0,dt)/.022));
+      this.position+=Math.abs(diff)<.00015?diff:diff*(1-Math.exp(-Math.max(0,dt)/.014));
     }
     return this.position-previous;
   }
@@ -43,19 +43,19 @@ export class RenderBudget {
     this.mobile=mobile;
     // Phones preserve the proven V12 budget. On desktop, aim for native
     // display resolution (including QHD/4K) and supersample on fast GPUs.
-    this.max=mobile?Math.min(dpr,1.65):Math.min(2.5,Math.max(1.5,dpr*1.25));
-    this.min=Math.min(this.max,mobile?.75:.75);
-    this.level=Math.min(this.max,mobile?1.25:Math.max(1.25,dpr));
+    this.max=mobile?Math.min(dpr,2):Math.min(2.5,Math.max(1.5,dpr*1.25));
+    this.min=Math.min(this.max,mobile?1:1);
+    this.level=Math.min(this.max,mobile?1.5:Math.max(1.25,dpr));
   }
   ratio(width:number,height:number) {
-    const pixels=this.mobile?900000:10500000;
+    const pixels=this.mobile?1500000:12000000;
     return Math.min(this.level,Math.sqrt(pixels/Math.max(1,width*height)));
   }
   sample(ms:number,now:number) {
     if(ms<=0||ms>1000)return false;
     ms=Math.min(ms,120);
     // Count bad frames conservatively; never oscillate every frame.
-    const bad=ms>22;
+    const bad=ms>38;
     this.slow=bad?this.slow+ms:Math.max(0,this.slow-ms*1.6);
     this.fast=ms<18.7?this.fast+ms:0;
     if(now-this.lastChange<1400)return false;

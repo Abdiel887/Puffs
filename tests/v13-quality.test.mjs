@@ -24,15 +24,15 @@ const desktop=new RenderBudget(false,1);
 for(const [w,h] of [[1920,1080],[2560,1440],[3840,2160]]) {
   const pixels=desktop.ratio(w,h)**2*w*h;
   assert.ok(pixels>=w*h-.1,JSON.stringify({w,h,pixels}));
-  assert.ok(pixels<=10500000+.1);
+  assert.ok(pixels<=12000000+.1);
   console.log(`${w}×${h}: ${Math.round(pixels).toLocaleString()} initial render pixels`);
 }
 const retina=new RenderBudget(false,2);
 assert.ok(retina.ratio(1920,1080)>=2);
 const mobile=new RenderBudget(true,3);
-assert.equal(mobile.ratio(393,852),1.25);
-assert.ok(mobile.ratio(430,932)**2*430*932<=900000+.01);
+assert.equal(mobile.ratio(393,852),1.5);
+assert.ok(mobile.ratio(430,932)**2*430*932<=1500000+.01);
 const initial=desktop.ratio(3840,2160);
-for(let i=1;i<=150;i++)desktop.sample(34,1500+i*34);
+for(let i=1;i<=150;i++)desktop.sample(48,1500+i*48);
 assert.ok(desktop.ratio(3840,2160)<initial);
-console.log('Projected product positions preserved with extended viewport; mobile pixel ceiling preserved; desktop quality adapts: OK');
+console.log('Projected product positions preserved with extended viewport; mobile pixel ceiling raised; desktop quality adapts: OK');
