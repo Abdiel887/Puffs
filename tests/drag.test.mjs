@@ -18,10 +18,8 @@ assert.equal(drag.settling,false);assert.ok(Math.abs(drag.position-drag.target)<
 const last=rotation.angle;rotation.release();assert.ok(Math.abs(rotation.angle-last)<1e-10);assert.equal(rotation.product,0);
 const budget=new RenderBudget(true,3);const before=budget.ratio(393,852);
 for(let i=1;i<=100;i++)budget.sample(33,1400+i*33);
-assert.equal(budget.ratio(393,852),before); // stable 30 Hz is not a slow GPU
-for(let i=1;i<=100;i++)budget.sample(48,5000+i*48);
 assert.ok(budget.ratio(393,852)<before);
-for(let i=1;i<=500;i++)budget.sample(16.67,12000+i*16.67);
+for(let i=1;i<=500;i++)budget.sample(16.67,6000+i*16.67);
 assert.ok(budget.ratio(393,852)>.8);
-assert.ok(budget.ratio(430,932)**2*430*932<=1500000+.01);
+assert.ok(budget.ratio(430,932)**2*430*932<=1450000+.01);
 console.log('Fractional drag, 360°, final angle, locked product, adaptive resolution and pixel ceiling: OK');

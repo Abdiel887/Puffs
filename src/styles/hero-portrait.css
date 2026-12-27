@@ -11,16 +11,15 @@
 .hero.hero--responsive .hero-media .hero-preview video,
 .hero.hero--responsive .hero-media .hero-preview img {
   display:block;position:absolute;left:50%;top:var(--media-top,0px);transform:translateX(-50%);
-  width:var(--media-width,100%);height:var(--media-height,100%);max-width:none;object-fit:fill;
+  width:var(--media-width,100%);height:var(--media-height,auto);max-width:none;object-fit:contain;
   -webkit-mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent),linear-gradient(to bottom,transparent,#000 4%,#000 90%,transparent);
   mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent),linear-gradient(to bottom,transparent,#000 4%,#000 90%,transparent);
   -webkit-mask-composite:source-in;mask-composite:intersect;
 }
 .hero-preview .video-failed {visibility:hidden;}
 .hero-studio {position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none;}
-.hero-media[data-studio-ready="true"] .hero-studio {pointer-events:auto;}
-.hero-media[data-mode="studio"] .hero-studio {opacity:1;}
-.hero-media[data-mode="studio"] .hero-preview {visibility:visible;}
+.hero-media[data-mode="ready"] .hero-studio {opacity:1;pointer-events:auto;}
+.hero-studio[hidden] {display:none;}
 .hero-canvas {
   display:block; width:100%; height:100%; cursor:grab; touch-action:none;
   user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
@@ -44,18 +43,24 @@
   .hero.hero--responsive .hero-action-link { min-height:44px; }
 }
 
-.hero--desktop .hero-media {--media-height:calc(min(max(55dvh,100dvh - 86px),56.25vw)*1.0635155);--media-width:calc(var(--media-height)*1.7777778);--media-top:calc((100dvh - var(--media-height))*.4675);}
-.hero--mobile .hero-media {--media-height:max(100dvh,216.6667vw);--media-width:max(46.1538dvh,100vw);--media-top:calc((100dvh - var(--media-height))*.5);}
-
+/* Fallback layout before React finishes measuring. Never stretch artwork. */
+.hero--desktop .hero-media {
+  --vh:var(--puffs-height,100dvh);
+  --media-height:calc(min(max(var(--vh) * .55,var(--vh) - 86px),56.25vw)*1.0635155);
+  --media-width:calc(var(--media-height)*1.7777778);
+  --media-top:calc((var(--vh) - var(--media-height))*.4675);
+}
+.hero--mobile .hero-media {
+  --vh:var(--puffs-height,100dvh);
+  --media-height:max(var(--vh),216.6667vw);
+  --media-width:calc(var(--media-height)*.46153846);
+  --media-top:calc((var(--vh) - var(--media-height))*.5);
+}
 .hero.hero--mobile .hero-preview video,.hero.hero--mobile .hero-preview img {
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 84%,transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 0%,#000 84%,transparent 100%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 90%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 90%,transparent 100%);
+  -webkit-mask-composite:source-over;mask-composite:add;
 }
-
 @media (orientation:landscape) and (max-height:540px) {
-  .hero--desktop .hero-media {--media-height:calc(min(max(55dvh,100dvh - 100px),56.25vw)*1.0635155);}
+  .hero--desktop .hero-media {--media-height:calc(min(max(var(--vh) * .55,var(--vh) - 100px),56.25vw)*1.0635155);}
 }
-
-/* In iOS allow vertical browser gestures (toolbar collapse and zoom) without
-   giving horizontal drag control back to Safari. The page has no second section. */
-html[data-edge-bleed="true"] .hero-canvas {touch-action:pan-y pinch-zoom;}

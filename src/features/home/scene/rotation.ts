@@ -25,11 +25,6 @@ export class Rotation {
   get next() { return (this.product + 1) % 3; }
   get beat() { return Math.sin(Math.PI * this.clock) ** 2; }
 
-  get time() { return (this.product + this.clock) * 6; }
-  seek(seconds:number) {
-    const t=((seconds%18)+18)%18; this.product=Math.floor(t/6); this.clock=(t%6)/6; this.manual=false; this.armed=true;
-  }
-
   advance(seconds: number) {
     if (this.manual || seconds <= 0) return;
     this.clock += seconds / 6;

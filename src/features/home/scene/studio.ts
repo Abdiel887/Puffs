@@ -9,8 +9,7 @@ type TextureKey = 'box' | 'back' | 'side0' | 'side1' | 'body' | 'body-side' | 'm
 type Textures = Record<TextureKey, THREE.Texture[]>;
 type RGB = [number, number, number];
 type Piece = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.RawShaderMaterial[]>; kind: Kind };
-export type StudioHandle = { renderAt: (seconds:number) => void; time: () => number; canonical: () => boolean; manual: () => boolean };
-type StudioOptions = { enabled: () => boolean; ready: () => void; fail: (reason: unknown) => void; signal: AbortSignal; offline?: boolean; onController?: (handle:StudioHandle)=>void; onActivate?: ()=>number|null; onManualRelease?:()=>void };
+type StudioOptions = { enabled: () => boolean; ready: () => void; fail: (reason: unknown) => void; signal: AbortSignal };
 const color: RGB[] = [[.055,.38,.20],[.40,.67,.83],[.96,.41,.53]];
 const top: RGB[] = [[.042,.048,.055],[.58,.78,.85],[.96,.49,.59]];
 const mouth: RGB[] = [[.021,.024,.029],[.58,.78,.85],[.96,.49,.59]];
@@ -20,7 +19,7 @@ const keys: Record<Kind, (TextureKey | null)[]> = {
   body: ['body','body-side','body-side','body-side',null,null],
   mouth: ['mouth',null,null,null,null,null],
 };
-const path = '/media/hero-v14/';
+const path = '/media/hero-v15/';
 
 function cuboidGeometry(mobile:boolean) {
   const vertices:number[]=[],normals:number[]=[],uvs:number[]=[],indices:number[]=[];
@@ -55,7 +54,7 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
   const materials: THREE.RawShaderMaterial[] = [];
   const rotation = new Rotation();
   const drag=new DragMotion();
-  const mobile=!options.offline&&(matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0);
+  const mobile=matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints>0;
   const budget=new RenderBudget(mobile,window.devicePixelRatio||1);
   let studioTarget:THREE.WebGLRenderTarget|undefined;
   let renderer: THREE.WebGLRenderer | undefined;
@@ -77,7 +76,7 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
   try {
     // Use local resources only. A failed or unavailable WebGL context
     // switches to the original responsive MP4/poster implementation.
-    renderer = new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:!!options.offline,stencil:false});
+    renderer = new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false,stencil:false});
     const r=renderer;
     r.autoClear=false;
     r.toneMapping=THREE.NoToneMapping;
@@ -94,7 +93,7 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
     const lost=(e:Event)=>{e.preventDefault();fail(new Error('Contexto WebGL perdido'));};
     canvas.addEventListener('webglcontextlost',lost);
     disposers.push(()=>canvas.removeEventListener('webglcontextlost',lost));
-    const maxAniso=Math.min(mobile?2:16,r.capabilities.getMaxAnisotropy());
+    const maxAniso=Math.min(mobile?4:16,r.capabilities.getMaxAnisotropy());
     const gl=r.getContext();
     const maxBufferSize=Math.min(r.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number);
     const fetchTexture=async (file:string)=>{
@@ -108,12 +107,13 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
       ownedTextures.add(tex);
       return tex;
     };
-    const entries=await Promise.all((Object.keys({box:1,back:1,side0:1,side1:1,body:1,'body-side':1,mouth:1}) as TextureKey[]).map(async key=>{
+    const entries=await Promise.all((Object.keys({box:1,back:1,side0:1,body:1,'body-side':1,mouth:1}) as TextureKey[]).map(async key=>{
       if(key==='back'||key==='mouth'){const t=await fetchTexture(key+'-0');return [key,[t,t,t]] as const;}
       return [key,await Promise.all([0,1,2].map(i=>fetchTexture(key+'-'+i)))] as const;
     }));
     if(dead)return dispose;
     const textures=Object.fromEntries(entries) as Textures;
+    textures.side1=textures.side0;
     const fallback=textures.body[0];
     const camera=new THREE.PerspectiveCamera(20,1,.1,45);
     camera.up.set(0,0,1);
@@ -153,7 +153,7 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
               dims:{value:new THREE.Vector3()},radius:{value:0},mirror:{value:mirror?1:0},
               t0:{value:fallback},t1:{value:fallback},eye:{value:eye},tint:{value:new THREE.Vector3()},
               mixV:{value:0},textureOn:{value:0},rough:{value:.4},beat:{value:0},metal:{value:.06},gloss:{value:.4},
-              mipBias:{value:mobile?0:-.32},
+              mipBias:{value:mobile?-.20:-.32},
             },
           });
           materials.push(material);return material;
@@ -182,12 +182,12 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
       geometryDirty=true;dirty=true;
     }
     function setResolution(){
-      const dpr=Math.min(options.offline?1:budget.ratio(width,height),maxBufferSize/Math.max(width,height));
+      const dpr=Math.min(budget.ratio(width,height),maxBufferSize/Math.max(width,height));
       const w=Math.max(1,Math.floor(width*dpr)),h=Math.max(1,Math.floor(height*dpr));
       if(w===bufferWidth&&h===bufferHeight&&dpr===ratio)return;
       ratio=dpr;bufferWidth=w;bufferHeight=h;
       r.setPixelRatio(dpr);r.setSize(width,height,false);
-      const floorScale=options.offline?.52:mobile?.48:Math.min(.65,Math.sqrt(1800000/(w*h)));
+      const floorScale=mobile?.45:Math.min(.65,Math.sqrt(2000000/(w*h)));
       studioTarget!.setSize(Math.max(1,Math.floor(w*floorScale)),Math.max(1,Math.floor(h*floorScale)));
       canvas.dataset.renderScale=dpr.toFixed(2);
       canvas.dataset.renderPixels=String(w*h);
@@ -237,16 +237,14 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
       const id=pointer;pointer=null;
       if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
       canvas.classList.remove('is-dragging');
-      if(immediate){rotation.rotate(drag.snap());rotation.release();options.onManualRelease?.();}
+      if(immediate){rotation.rotate(drag.snap());rotation.release();}
       else drag.finish(performance.now());
       dirty=true;last=0;
     }
     function down(e:PointerEvent){
-      if(!ready||pointer!==null||(e.pointerType==='mouse'&&e.button!==0))return;
-      const time=options.onActivate?.(); if(time!=null)rotation.seek(time);
+      if(!ready||pointer!==null||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
       pointer=e.pointerId;previousX=e.clientX;
       rotation.grab();drag.start();
-      render();
       try{canvas.setPointerCapture(pointer);}catch{/* event delivery still works inside the canvas */}
       canvas.classList.add('is-dragging');dirty=true;last=0;
       if(e.cancelable)e.preventDefault();
@@ -269,8 +267,8 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
     }
     function keyboard(e:KeyboardEvent){
       if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
-      e.preventDefault();release(true);const time=options.onActivate?.();if(time!=null)rotation.seek(time);rotation.grab();rotation.rotate(e.key==='ArrowRight'?Math.PI/12:-Math.PI/12);
-      rotation.release();options.onManualRelease?.();dirty=true;last=0;
+      e.preventDefault();release(true);rotation.grab();rotation.rotate(e.key==='ArrowRight'?Math.PI/12:-Math.PI/12);
+      rotation.release();dirty=true;last=0;
     }
     canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);
     canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('lostpointercapture',end);
@@ -311,7 +309,7 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
         if(visible&&rotation.manual){
           const delta=drag.step(dt,now);
           if(delta!==0){rotation.rotate(delta);dirty=true;}
-          if(pointer===null&&!drag.settling){rotation.release();options.onManualRelease?.();last=0;dirty=true;}
+          if(pointer===null&&!drag.settling){rotation.release();last=0;dirty=true;}
         }
         const running=visible&&options.enabled()&&!rotation.manual;
         if(running&&last)rotation.advance(Math.min(.15,Math.max(0,(now-last)/1000)));
@@ -326,10 +324,8 @@ export async function mountStudio(host: HTMLElement, options: StudioOptions) {
       }catch(error){fail(error);}
     }
     host.append(canvas);
-    resize();render();ready=true;
-    options.onController?.({renderAt(seconds){rotation.seek(seconds);render();last=0;},time:()=>rotation.time,canonical:()=>rotation.armed&&!rotation.manual,manual:()=>rotation.manual});
-    options.ready();
-    if(!options.offline)frame=requestAnimationFrame(tick);
+    resize();render();ready=true;options.ready();
+    frame=requestAnimationFrame(tick);
     return dispose;
   }catch(error){
     if(!dead){dispose();options.fail(error);}

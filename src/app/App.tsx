@@ -69,8 +69,7 @@ export default function App() {
     if (!motionEnabled || blocked) {
       setMotionEnabled(true);
       element.muted = true;
-      if(element.closest('[data-mode]')?.getAttribute('data-mode')!=='studio') element.play().catch(markBlocked);
-      else setBlocked(false);
+      element.play().catch(markBlocked);
     } else {
       setMotionEnabled(false);
       element.pause();

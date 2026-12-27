@@ -30,7 +30,7 @@ export default function Header({panel,setPanel,motionEnabled,onToggleMotion}:Pro
     <header className="header">
       <div className="header-inner">
         <button ref={trigger} className="icon-button menu-button" type="button" aria-label="Abrir menú" aria-haspopup="dialog" aria-expanded={open} aria-controls="mobile-nav" onClick={()=>setPanel('menu')}><Icon name="menu"/></button>
-        <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={()=>setPanel(null)}><span className="wordmark-art" aria-hidden="true"/><span className="sr-only">puffs</span></a>
+        <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={()=>setPanel(null)}><span className="wordmark-art" aria-hidden="true"><img src="/media/puffs-logo-v15.png" alt="" width="965" height="539" fetchPriority="high"/></span><span className="sr-only">puffs</span></a>
         <nav className="desktop-nav" aria-label="Navegación principal">
           <button type="button" aria-haspopup="dialog" aria-controls="mobile-nav" onClick={()=>setPanel('catalog')}>Catálogo</button>
         </nav>
@@ -40,7 +40,7 @@ export default function Header({panel,setPanel,motionEnabled,onToggleMotion}:Pro
         onClose={()=>{if(open)setPanel(null);}}
         onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX>r.right||e.clientX<r.left||e.clientY>r.bottom||e.clientY<r.top)setPanel(null);}}}>
         <div className="drawer-heading">
-          <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={()=>setPanel(null)}><span className="wordmark-art" aria-hidden="true"/><span className="sr-only">puffs</span></a>
+          <a className="wordmark" href="#inicio" aria-label="Puffs, inicio" onClick={()=>setPanel(null)}><span className="wordmark-art" aria-hidden="true"><img src="/media/puffs-logo-plain-v15.png" alt="" width="1128" height="435"/></span><span className="sr-only">puffs</span></a>
           <button type="button" className="icon-button drawer-close" aria-label="Cerrar menú" onClick={()=>setPanel(null)}><Icon name="close"/></button>
         </div>
         {panel==='catalog' ? (
